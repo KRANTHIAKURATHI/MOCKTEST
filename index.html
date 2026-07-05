@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Room — Mock Test Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --paper:#FAF7F1;
+    --paper-raised:#FFFFFF;
+    --ink:#2C3B4E;
+    --ink-soft:#5B6B7C;
+    --ink-faint:#93A1AE;
+    --rule:#E4DFD3;
+    --moss:#6B8F71;
+    --moss-deep:#4F7256;
+    --moss-tint:#E9F0E7;
+    --clay:#B4553F;
+    --clay-tint:#F7E9E4;
+    --amber:#C08A3E;
+    --amber-tint:#FBF0DE;
+    --shadow:0 1px 2px rgba(44,59,78,.04),0 4px 16px rgba(44,59,78,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{min-height:100vh;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(ellipse 800px 500px at 15% -5%,rgba(107,143,113,.07),transparent),
+      radial-gradient(ellipse 700px 500px at 100% 10%,rgba(192,138,62,.05),transparent);
+    color:var(--ink);
+    font-family:'Inter',-apple-system,sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:760px;margin:0 auto;padding:52px 24px 100px;}
+  @media(max-width:600px){.app{padding:32px 18px 72px;}}
+
+  /* MASTHEAD */
+  .masthead{margin-bottom:44px;}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--moss-deep);font-weight:700;margin-bottom:10px;}
+  .masthead h1{font-family:'Source Serif 4',serif;font-weight:600;font-size:clamp(28px,5vw,40px);margin-bottom:8px;color:var(--ink);letter-spacing:-.01em;}
+  .masthead p{color:var(--ink-soft);font-size:15.5px;max-width:46ch;}
+
+  /* CARD */
+  .card{background:var(--paper-raised);border:1px solid var(--rule);border-radius:16px;padding:32px;box-shadow:var(--shadow);margin-bottom:20px;}
+  @media(max-width:600px){.card{padding:22px;border-radius:14px;}}
+
+  /* STEP LABEL */
+  .step-label{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+  .step-dot{width:26px;height:26px;border-radius:50%;background:var(--moss-tint);color:var(--moss-deep);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-family:'Source Serif 4',serif;flex-shrink:0;}
+  .step-label h2{font-family:'Source Serif 4',serif;font-size:19px;font-weight:600;color:var(--ink);}
+
+  /* DROPZONE */
+  .dropzone{border:1.5px dashed var(--rule);border-radius:12px;padding:38px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:#FDFCFA;}
+  .dropzone:hover,.dropzone.drag{border-color:var(--moss);background:var(--moss-tint);}
+  .dropzone svg{margin-bottom:12px;opacity:.5;}
+  .drop-main{font-size:15px;color:var(--ink);font-weight:500;margin-bottom:4px;}
+  .drop-sub{font-size:13px;color:var(--ink-faint);}
+  input[type=file]{display:none;}
+
+  .file-chip{display:flex;align-items:center;gap:10px;background:var(--moss-tint);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--moss-deep);font-weight:500;margin-top:14px;}
+  .file-chip svg{flex-shrink:0;}
+  .file-chip .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .file-chip button{background:none;border:none;color:var(--moss-deep);opacity:.6;cursor:pointer;font-size:18px;line-height:1;padding:2px 4px;}
+  .file-chip button:hover{opacity:1;}
+
+  /* OPTIONS */
+  .field-label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.07em;margin:26px 0 12px;}
+  .option-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  @media(max-width:480px){.option-grid{grid-template-columns:1fr 1fr;}}
+
+  .opt{border:1.5px solid var(--rule);border-radius:11px;padding:14px 10px;text-align:center;cursor:pointer;background:var(--paper-raised);transition:all .15s;font-size:13.5px;color:var(--ink-soft);font-weight:500;user-select:none;}
+  .opt:hover{border-color:var(--ink-faint);}
+  .opt.sel{border-color:var(--moss);background:var(--moss-tint);color:var(--moss-deep);font-weight:600;}
+  .opt-title{display:block;margin-bottom:2px;}
+  .opt-sub{display:block;font-size:11.5px;color:var(--ink-faint);font-weight:400;}
+  .opt.sel .opt-sub{color:var(--moss-deep);opacity:.75;}
+
+  /* QUANTITY */
+  .qty-row{display:flex;align-items:center;gap:18px;}
+  .qty-btn{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--rule);background:var(--paper-raised);font-size:20px;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1;}
+  .qty-btn:hover{border-color:var(--moss);color:var(--moss-deep);}
+  .qty-val{font-family:'Source Serif 4',serif;font-size:28px;font-weight:600;min-width:44px;text-align:center;}
+
+  /* BUTTONS */
+  .btn-primary{width:100%;background:var(--moss-deep);color:#FBF9F4;border:none;border-radius:12px;padding:16px 24px;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;cursor:pointer;margin-top:28px;transition:background .15s,transform .1s;letter-spacing:.01em;}
+  .btn-primary:hover:not(:disabled){background:#3F5C46;}
+  .btn-primary:active:not(:disabled){transform:scale(.99);}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-secondary{background:transparent;border:1.5px solid var(--rule);color:var(--ink-soft);border-radius:12px;padding:13px 22px;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;}
+  .btn-secondary:hover{border-color:var(--ink-soft);color:var(--ink);}
+
+  /* LOADING */
+  .loading-wrap{text-align:center;padding:54px 20px;}
+  .spinner{width:44px;height:44px;margin:0 auto 22px;border-radius:50%;border:3px solid var(--rule);border-top-color:var(--moss);animation:spin .9s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-msg{font-family:'Source Serif 4',serif;font-size:18px;color:var(--ink);margin-bottom:6px;}
+  .loading-sub{font-size:13.5px;color:var(--ink-faint);}
+
+  /* PROGRESS */
+  .progress-track{height:5px;background:var(--rule);border-radius:4px;overflow:hidden;margin-bottom:28px;}
+  .progress-fill{height:100%;background:var(--moss);border-radius:4px;transition:width .35s ease;}
+
+  /* QUESTION */
+  .q-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .q-count{font-size:13px;color:var(--ink-faint);font-weight:600;letter-spacing:.03em;}
+  .q-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:20px;}
+  .q-tag.easy{background:var(--moss-tint);color:var(--moss-deep);}
+  .q-tag.medium{background:var(--amber-tint);color:#93641F;}
+  .q-tag.hard{background:var(--clay-tint);color:var(--clay);}
+  .q-text{font-family:'Source Serif 4',serif;font-size:21px;line-height:1.45;color:var(--ink);margin-bottom:26px;font-weight:500;}
+  .q-hint{font-size:12px;color:var(--ink-faint);margin-bottom:16px;font-style:italic;}
+
+  /* CHOICES */
+  .choice{display:flex;align-items:flex-start;gap:13px;border:1.5px solid var(--rule);border-radius:12px;padding:15px 16px;margin-bottom:10px;cursor:pointer;transition:all .15s;background:var(--paper-raised);}
+  .choice:hover{border-color:var(--ink-faint);}
+  .choice.checked{border-color:var(--moss);background:var(--moss-tint);}
+  .marker{width:20px;height:20px;border:1.5px solid var(--rule);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;background:var(--paper-raised);transition:all .15s;border-radius:6px;}
+  .choice.radio .marker{border-radius:50%;}
+  .choice.checked .marker{border-color:var(--moss);background:var(--moss);}
+  .marker svg{opacity:0;transition:opacity .15s;}
+  .choice.checked .marker svg{opacity:1;}
+  .ctext{font-size:15px;color:var(--ink);padding-top:1px;line-height:1.4;}
+
+  .blank-input{width:100%;border:1.5px solid var(--rule);border-radius:12px;padding:14px 16px;font-size:15.5px;font-family:'Inter',sans-serif;color:var(--ink);background:var(--paper-raised);transition:border-color .15s;}
+  .blank-input:focus{outline:none;border-color:var(--moss);}
+
+  /* NAV */
+  .nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:30px;gap:12px;}
+
+  /* RESULTS */
+  .score-hero{text-align:center;padding:12px 0 6px;}
+  .score-ring{width:150px;height:150px;margin:0 auto 22px;position:relative;}
+  .score-ring svg{transform:rotate(-90deg);}
+  .score-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .score-big{font-family:'Source Serif 4',serif;font-size:35px;font-weight:700;color:var(--ink);}
+  .score-small{font-size:11.5px;color:var(--ink-faint);font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:2px;}
+  .score-line{font-family:'Source Serif 4',serif;font-size:20px;color:var(--ink);margin-bottom:4px;}
+  .score-sub{color:var(--ink-soft);font-size:14px;margin-bottom:8px;}
+
+  /* REVIEW */
+  .review-section{margin-top:8px;}
+  .review-header{font-family:'Source Serif 4',serif;font-size:22px;font-weight:600;color:var(--ink);margin-bottom:18px;}
+  .review-item{border:1.5px solid var(--rule);border-radius:14px;padding:22px;margin-bottom:16px;background:var(--paper-raised);}
+  .review-item.correct{border-left:4px solid var(--moss);}
+  .review-item.incorrect{border-left:4px solid var(--clay);}
+  .review-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;}
+  .review-q{font-family:'Source Serif 4',serif;font-size:16px;font-weight:600;color:var(--ink);flex:1;line-height:1.4;}
+  .review-badge{flex-shrink:0;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.04em;}
+  .review-badge.correct{background:var(--moss-tint);color:var(--moss-deep);}
+  .review-badge.incorrect{background:var(--clay-tint);color:var(--clay);}
+  .review-row{font-size:13.8px;margin-bottom:6px;color:var(--ink-soft);}
+  .review-row b{color:var(--ink);font-weight:600;}
+  .review-row.wrong-ans b{color:var(--clay);}
+  .review-row.right-ans b{color:var(--moss-deep);}
+  .explain-box{background:#F7F5EF;border-radius:10px;padding:14px 16px;margin-top:10px;font-size:13.5px;color:var(--ink-soft);line-height:1.6;}
+  .explain-label{font-weight:700;color:var(--ink);text-transform:uppercase;font-size:10.5px;letter-spacing:.06em;display:block;margin-bottom:5px;}
+
+  /* ERROR */
+  .error-box{background:var(--clay-tint);color:var(--clay);border-radius:12px;padding:14px 18px;font-size:14px;margin-top:16px;line-height:1.5;}
+
+  .hidden{display:none!important;}
+  footer{text-align:center;color:var(--ink-faint);font-size:12.5px;margin-top:36px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="masthead">
+    <div class="kicker">Study Room</div>
+    <h1>Make a mock test from your notes</h1>
+    <p>Upload a PDF, choose how you'd like to be tested, and get a full quiz with clear explanations for every answer.</p>
+  </div>
+
+  <!-- SETUP VIEW -->
+  <div id="setup-view">
+    <div class="card">
+      <div class="step-label"><span class="step-dot">1</span><h2>Upload your material</h2></div>
+      <div id="dropzone" class="dropzone">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#5B6B7C" stroke-width="1.5">
+          <path d="M12 16V4M12 4l-4 4M12 4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 16.5v2A2.5 2.5 0 0117.5 21h-11A2.5 2.5 0 014 18.5v-2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="drop-main">Click to choose a PDF, or drop it here</div>
+        <div class="drop-sub">Class notes, a chapter, a textbook — anything with text</div>
+      </div>
+      <input type="file" id="file-input" accept="application/pdf">
+      <div id="file-chip-wrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="step-label"><span class="step-dot">2</span><h2>Set your preferences</h2></div>
+
+      <span class="field-label">Difficulty</span>
+      <div class="option-grid" id="diff-group">
+        <div class="opt" data-val="Easy"><span class="opt-title">Easy</span><span class="opt-sub">Basics &amp; recall</span></div>
+        <div class="opt" data-val="Medium"><span class="opt-title">Medium</span><span class="opt-sub">Applied thinking</span></div>
+        <div class="opt" data-val="Hard"><span class="opt-title">Hard</span><span class="opt-sub">Deep analysis</span></div>
+      </div>
+
+      <span class="field-label">Question type</span>
+      <div class="option-grid" id="type-group">
+        <div class="opt" data-val="single"><span class="opt-title">Single choice</span><span class="opt-sub">One right answer</span></div>
+        <div class="opt" data-val="multiple"><span class="opt-title">Multiple choice</span><span class="opt-sub">Pick all correct</span></div>
+        <div class="opt" data-val="blank"><span class="opt-title">Fill in blank</span><span class="opt-sub">Type the answer</span></div>
+      </div>
+
+      <span class="field-label">Number of questions</span>
+      <div class="qty-row">
+        <button class="qty-btn" id="qty-minus">−</button>
+        <div class="qty-val" id="qty-val">10</div>
+        <button class="qty-btn" id="qty-plus">+</button>
+      </div>
+
+      <button class="btn-primary" id="generate-btn" disabled>Select a PDF to continue</button>
+      <div id="setup-error"></div>
+    </div>
+  </div>
+
+  <!-- LOADING VIEW -->
+  <div id="loading-view" class="card hidden">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <div class="loading-msg" id="loading-msg">Reading your document…</div>
+      <div class="loading-sub">This usually takes under a minute</div>
+    </div>
+  </div>
+
+  <!-- TEST VIEW -->
+  <div id="test-view" class="card hidden">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="q-meta">
+      <div class="q-count" id="q-count">Question 1 of 10</div>
+      <div class="q-tag easy" id="q-tag">Easy</div>
+    </div>
+    <p class="q-text" id="q-text"></p>
+    <p class="q-hint" id="q-hint"></p>
+    <div id="q-choices"></div>
+    <div class="nav-row">
+      <button class="btn-secondary hidden" id="prev-btn">← Back</button>
+      <div style="flex:1"></div>
+      <button class="btn-primary" id="next-btn" style="width:auto;margin-top:0;">Next →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS VIEW -->
+  <div id="results-view" class="card hidden">
+    <div class="score-hero">
+      <div class="score-ring">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="64" fill="none" stroke="#E4DFD3" stroke-width="12"/>
+          <circle id="score-circle" cx="75" cy="75" r="64" fill="none" stroke="#6B8F71" stroke-width="12" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/>
+        </svg>
+        <div class="score-num">
+          <span class="score-big" id="score-pct">0%</span>
+          <span class="score-small">Score</span>
+        </div>
+      </div>
+      <div class="score-line" id="score-line">You got 0 of 0 right</div>
+      <div class="score-sub" id="score-sub">Here's how each question went.</div>
+    </div>
+  </div>
+
+  <div class="review-section hidden" id="review-section">
+    <div class="review-header">Question-by-question breakdown</div>
+    <div id="review-list"></div>
+    <div style="text-align:center;margin-top:28px;">
+      <button class="btn-secondary" id="restart-btn">Make another test</button>
+    </div>
+  </div>
+
+  <footer>Nothing here is stored or saved — close the tab and it's gone, like a scratch pad.</footer>
+</div>
+
+<script>
+(function(){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const S={file:null,pdfText:'',difficulty:null,qtype:null,qty:10,questions:[],current:0,answers:{}};
+
+  const $=id=>document.getElementById(id);
+  const setupView=$('setup-view'), loadingView=$('loading-view'), testView=$('test-view');
+  const resultsView=$('results-view'), reviewSection=$('review-section');
+  const dropzone=$('dropzone'), fileInput=$('file-input'), fileChipWrap=$('file-chip-wrap');
+  const diffGroup=$('diff-group'), typeGroup=$('type-group');
+  const qtyVal=$('qty-val'), generateBtn=$('generate-btn'), setupError=$('setup-error');
+  const loadingMsg=$('loading-msg');
+  const qCount=$('q-count'), qTag=$('q-tag'), qText=$('q-text'), qHint=$('q-hint'), qChoices=$('q-choices');
+  const progressFill=$('progress-fill'), prevBtn=$('prev-btn'), nextBtn=$('next-btn');
+
+  function checkReady(){
+    const ok=S.file&&S.difficulty&&S.qtype;
+    generateBtn.disabled=!ok;
+    generateBtn.textContent=ok?'Generate my test →':S.file?'Choose difficulty and question type':'Select a PDF to continue';
+  }
+
+  // -- File handling --
+  dropzone.addEventListener('click',()=>fileInput.click());
+  dropzone.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('drag');});
+  dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop',e=>{
+    e.preventDefault();dropzone.classList.remove('drag');
+    const f=e.dataTransfer.files[0];
+    if(f&&f.type==='application/pdf')setFile(f);
+  });
+  fileInput.addEventListener('change',e=>{if(e.target.files[0])setFile(e.target.files[0]);});
+
+  function setFile(f){
+    S.file=f;
+    fileChipWrap.innerHTML=`
+      <div class="file-chip">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+        <span class="fname">${f.name}</span>
+        <button id="remove-file" title="Remove">×</button>
+      </div>`;
+    $('remove-file').addEventListener('click',e=>{
+      e.stopPropagation();S.file=null;fileInput.value='';fileChipWrap.innerHTML='';checkReady();
+    });
+    checkReady();
+  }
+
+  // -- Option groups --
+  function setupGroup(group,key){
+    group.querySelectorAll('.opt').forEach(o=>{
+      o.addEventListener('click',()=>{
+        group.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+        o.classList.add('sel');S[key]=o.dataset.val;checkReady();
+      });
+    });
+  }
+  setupGroup(diffGroup,'difficulty');
+  setupGroup(typeGroup,'qtype');
+
+  $('qty-minus').addEventListener('click',()=>{S.qty=Math.max(3,S.qty-1);qtyVal.textContent=S.qty;});
+  $('qty-plus').addEventListener('click',()=>{S.qty=Math.min(25,S.qty+1);qtyVal.textContent=S.qty;});
+
+  // -- PDF extraction --
+  async function extractText(file){
+    const buf=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    let text='';
+    const pages=Math.min(pdf.numPages,40);
+    for(let i=1;i<=pages;i++){
+      const page=await pdf.getPage(i);
+      const ct=await page.getTextContent();
+      text+=ct.items.map(it=>it.str).join(' ')+'\n';
+      if(text.length>60000)break;
+    }
+    return text.trim();
+  }
+
+  // -- Generate --
+  generateBtn.addEventListener('click',async()=>{
+    setupError.innerHTML='';
+    setupView.classList.add('hidden');
+    loadingView.classList.remove('hidden');
+    loadingMsg.textContent='Reading your PDF…';
+
+    try{
+      S.pdfText=await extractText(S.file);
+      if(!S.pdfText||S.pdfText.length<40) throw new Error('empty');
+    }catch(e){
+      loadingView.classList.add('hidden');setupView.classList.remove('hidden');
+      setupError.innerHTML=`<div class="error-box">Couldn't read text from that PDF. Make sure it's not a scanned image — the text needs to be selectable.</div>`;
+      return;
+    }
+
+    loadingMsg.textContent='Writing your questions with AI…';
+
+    const typeLabel={
+      single:'single choice (exactly one correct option, 4 choices)',
+      multiple:'multiple choice (two or more correct options, 4-5 choices)',
+      blank:'fill in the blank (student types the answer, no options needed)'
+    }[S.qtype];
+
+    const prompt=`You are a professional quiz maker. Create exactly ${S.qty} questions at ${S.difficulty.toLowerCase()} difficulty.
+Question type: ${typeLabel}.
+
+RULES:
+- Base every question only on the provided study material. Never fabricate facts.
+- Single choice: 4 options, correctAnswer = array with one 0-based index e.g. [2]
+- Multiple choice: 4-5 options, correctAnswer = array of all correct 0-based indices e.g. [0,2]
+- Fill in blank: no options (omit field), correctAnswer = array with one short string e.g. ["mitochondria"]
+- explanationCorrect: 1-2 sentences explaining why the correct answer is right (directly from material)
+- explanationWrong: 1-2 sentences on common misconceptions or why wrong options fail
+- Questions must cover different parts of the material, varied phrasing
+
+Return ONLY raw JSON — no markdown, no backticks, no preamble. Exact structure:
+{"questions":[{"question":"...","type":"${S.qtype}","options":["A","B","C","D"],"correctAnswer":[0],"explanationCorrect":"...","explanationWrong":"..."}]}
+
+STUDY MATERIAL:
+"""
+${S.pdfText.slice(0,45000)}
+"""`;
+
+    try{
+      const res=await fetch('/api/generate',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({prompt})
+      });
+      if(!res.ok) throw new Error('Server error '+res.status);
+      const {text}=await res.json();
+      const clean=text.replace(/```json|```/g,'').trim();
+      const parsed=JSON.parse(clean);
+      if(!parsed.questions?.length) throw new Error('No questions returned');
+      S.questions=parsed.questions;S.current=0;S.answers={};
+      loadingView.classList.add('hidden');
+      testView.classList.remove('hidden');
+      renderQ();
+    }catch(e){
+      console.error(e);
+      loadingView.classList.add('hidden');setupView.classList.remove('hidden');
+      setupError.innerHTML=`<div class="error-box">Something went wrong generating the test. Try with fewer questions or a shorter PDF and try again.</div>`;
+    }
+  });
+
+  // -- Render question --
+  function renderQ(){
+    const q=S.questions[S.current];
+    const total=S.questions.length;
+    qCount.textContent=`Question ${S.current+1} of ${total}`;
+    qTag.textContent=S.difficulty;
+    qTag.className='q-tag '+S.difficulty.toLowerCase();
+    qText.textContent=q.question;
+    progressFill.style.width=`${(S.current/total)*100}%`;
+    qHint.textContent=q.type==='multiple'?'Select all that apply.':q.type==='blank'?'Type your answer in the box below.':'';
+    qChoices.innerHTML='';
+    const saved=S.answers[S.current];
+
+    if(q.type==='single'){
+      (q.options||[]).forEach((opt,i)=>{
+        const d=document.createElement('div');
+        d.className='choice radio'+(saved?.includes(i)?' checked':'');
+        d.innerHTML=`<span class="marker"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="white"/></svg></span><span class="ctext">${opt}</span>`;
+        d.addEventListener('click',()=>{S.answers[S.current]=[i];renderQ();});
+        qChoices.appendChild(d);
+      });
+    } else if(q.type==='multiple'){
+      (q.options||[]).forEach((opt,i)=>{
+        const d=document.createElement('div');
+        d.className='choice'+(saved?.includes(i)?' checked':'');
+        d.innerHTML=`<span class="marker"><svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="white" stroke-width="2"><path d="M1 5l3.5 3.5L11 1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ctext">${opt}</span>`;
+        d.addEventListener('click',()=>{
+          let cur=saved?[...saved]:[];
+          cur=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i];
+          S.answers[S.current]=cur;renderQ();
+        });
+        qChoices.appendChild(d);
+      });
+    } else {
+      const inp=document.createElement('input');
+      inp.type='text';inp.className='blank-input';inp.placeholder='Type your answer here…';
+      inp.value=saved?saved[0]:'';
+      inp.addEventListener('input',()=>{S.answers[S.current]=[inp.value];});
+      qChoices.appendChild(inp);
+      setTimeout(()=>inp.focus(),50);
+    }
+
+    prevBtn.classList.toggle('hidden',S.current===0);
+    nextBtn.textContent=S.current===total-1?'Finish & see results ✓':'Next →';
+  }
+
+  prevBtn.addEventListener('click',()=>{if(S.current>0){S.current--;renderQ();}});
+  nextBtn.addEventListener('click',()=>{
+    if(S.current<S.questions.length-1){S.current++;renderQ();}
+    else finishTest();
+  });
+
+  // -- Results --
+  function norm(s){return(s||'').toString().trim().toLowerCase();}
+  function isCorrect(q,ans){
+    if(!ans||!ans.length) return false;
+    if(q.type==='blank') return norm(ans[0])===norm(q.correctAnswer?.[0]);
+    const a=[...ans].sort((x,y)=>x-y),b=[...(q.correctAnswer||[])].sort((x,y)=>x-y);
+    return a.length===b.length&&a.every((v,i)=>v===b[i]);
+  }
+
+  function finishTest(){
+    testView.classList.add('hidden');
+    resultsView.classList.remove('hidden');
+    reviewSection.classList.remove('hidden');
+
+    let correct=0;const total=S.questions.length;
+    $('review-list').innerHTML='';
+
+    S.questions.forEach((q,idx)=>{
+      const ans=S.answers[idx];
+      const ok=isCorrect(q,ans);
+      if(ok)correct++;
+
+      let yourTxt,correctTxt;
+      if(q.type==='blank'){
+        yourTxt=ans?.[0]||'(no answer)';
+        correctTxt=q.correctAnswer?.[0]||'';
+      } else {
+        yourTxt=ans?.length?ans.map(i=>q.options?.[i]).filter(Boolean).join(', '):'(no answer)';
+        correctTxt=(q.correctAnswer||[]).map(i=>q.options?.[i]).filter(Boolean).join(', ');
+      }
+
+      const item=document.createElement('div');
+      item.className='review-item '+(ok?'correct':'incorrect');
+      item.innerHTML=`
+        <div class="review-head">
+          <p class="review-q">${idx+1}. ${q.question}</p>
+          <span class="review-badge ${ok?'correct':'incorrect'}">${ok?'✓ Correct':'✗ Incorrect'}</span>
+        </div>
+        ${!ok?`<div class="review-row wrong-ans">Your answer: <b>${yourTxt}</b></div>`:''}
+        <div class="review-row right-ans">Correct answer: <b>${correctTxt}</b></div>
+        <div class="explain-box">
+          <span class="explain-label">Why this is correct</span>
+          ${q.explanationCorrect||''}
+        </div>
+        ${!ok&&q.explanationWrong?`
+        <div class="explain-box" style="margin-top:8px;">
+          <span class="explain-label">Common mix-up</span>
+          ${q.explanationWrong}
+        </div>`:''}
+      `;
+      $('review-list').appendChild(item);
+    });
+
+    const pct=Math.round((correct/total)*100);
+    $('score-pct').textContent=pct+'%';
+    $('score-line').textContent=`You got ${correct} of ${total} right`;
+    $('score-sub').textContent=
+      pct>=80?'Great grasp of the material — you\'re well prepared.':
+      pct>=50?'Good progress! A second pass on the missed ones will help.':
+      'Worth reviewing the material again before the real test.';
+
+    const circ=2*Math.PI*64;
+    const circle=$('score-circle');
+    circle.style.stroke=pct>=80?'#6B8F71':pct>=50?'#C08A3E':'#B4553F';
+    setTimeout(()=>{circle.style.transition='stroke-dashoffset 1s ease';circle.style.strokeDashoffset=circ-(pct/100)*circ;},100);
+
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  $('restart-btn').addEventListener('click',()=>{
+    Object.assign(S,{file:null,pdfText:'',difficulty:null,qtype:null,qty:10,questions:[],current:0,answers:{}});
+    fileInput.value='';fileChipWrap.innerHTML='';
+    diffGroup.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+    typeGroup.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+    qtyVal.textContent='10';setupError.innerHTML='';checkReady();
+    resultsView.classList.add('hidden');reviewSection.classList.add('hidden');
+    $('review-list').innerHTML='';setupView.classList.remove('hidden');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+})();
+</script>
+</body>
+</html>
